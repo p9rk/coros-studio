@@ -231,6 +231,13 @@ input[type=color].swatch::-moz-color-swatch{border:none; border-radius:6px}
   .statrow{grid-template-columns:22px 1fr 70px 54px 28px}
   .brand small{display:none}
 }
+
+/* Color studio */
+.color-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}
+.color-control{display:flex;align-items:center;gap:7px;background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:5px}
+.color-control .swatch{width:36px;height:36px;flex:none;border:0;padding:0;cursor:pointer}
+.color-hex{width:100%;min-width:0;background:transparent;border:0;outline:0;font:600 12px var(--mono);text-transform:uppercase}
+.color-hex:invalid{color:#ff7a70}.palette-tools{display:flex;gap:8px;flex-wrap:wrap}.palette-tools .inp{flex:1;min-width:140px}.palette-list{display:grid;gap:8px;margin-top:10px}.palette-item{display:flex;align-items:center;gap:8px;padding:9px;background:var(--panel2);border:1px solid var(--line2);border-radius:10px}.palette-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.palette-dots{display:flex;gap:3px}.palette-dots i{width:14px;height:14px;border-radius:50%;border:1px solid #ffffff33}.palette-item .btn{padding:6px 9px;font-size:11px}
 </style>
 <script>
 /* Boot watchdog (ES5): if the main app never reaches boot, show the real cause
@@ -293,17 +300,16 @@ input[type=color].swatch::-moz-color-swatch{border:none; border-radius:6px}
     <section class="panel">
       <div class="panel-h"><span class="n">2</span><h2>Colors</h2><span class="hint">live on every theme</span></div>
       <div class="panel-b">
-        <div class="grid3">
-          <label class="field"><span class="lbl">Accent</span><input class="swatch" type="color" data-k="accent"></label>
-          <label class="field"><span class="lbl">Accent 2</span><input class="swatch" type="color" data-k="accent2"></label>
-          <label class="field"><span class="lbl">Background</span><input class="swatch" type="color" data-k="cardBg"></label>
-          <label class="field"><span class="lbl">Surface</span><input class="swatch" type="color" data-k="surface"></label>
-          <label class="field"><span class="lbl">Text</span><input class="swatch" type="color" data-k="textCol"></label>
-          <label class="field"><span class="lbl">Muted</span><input class="swatch" type="color" data-k="muted"></label>
-        </div>
+        <p class="zhint">Pick a color or enter its HEX code. Changes appear instantly.</p>
+        <div class="color-grid" id="colorGrid"></div>
         <div class="divider"></div>
         <span class="sub">Strain &amp; zones</span>
-        <div class="grid3" id="zoneRow"></div>
+        <div class="color-grid" id="zoneRow"></div>
+        <div class="divider"></div>
+        <span class="sub">Your palettes</span>
+        <p class="zhint">Save all current colors and reuse them on any theme. Stored in this browser.</p>
+        <div class="palette-tools"><input class="inp" id="paletteName" maxlength="40" placeholder="Palette name" aria-label="Palette name"><button class="btn primary" id="savePalette" type="button">Save colors</button></div>
+        <div class="palette-list" id="paletteList"></div>
       </div>
     </section>
 
@@ -359,7 +365,17 @@ input[type=color].swatch::-moz-color-swatch{border:none; border-radius:6px}
           <label class="field"><span class="lbl">Corner radius</span><span class="rng-row"><input class="rng" type="range" min="0" max="48" step="2" data-k="radius"><span class="rng-val" data-v="radius"></span></span></label>
           <label class="field"><span class="lbl">Glow</span><span class="rng-row"><input class="rng" type="range" min="0" max="100" step="5" data-k="glow"><span class="rng-val" data-v="glow"></span></span></label>
         </div>
+        <div class="divider"></div>
+        <span class="sub">Title position</span>
+        <p class="zhint">Move the title precisely in canvas pixels. Positive values move right or down.</p>
+        <div class="grid2">
+          <label class="field"><span class="lbl">Horizontal · left / right</span><input class="inp" type="number" step="1" data-k="titleX"></label>
+          <label class="field"><span class="lbl">Vertical · up / down</span><input class="inp" type="number" step="1" data-k="titleY"></label>
+        </div>
+        <button class="btn" type="button" id="resetTitlePosition">Reset title position</button>
+        <div class="divider"></div>
         <div class="grid3">
+          <label class="tgl"><input type="checkbox" data-k="showHeroLine"><span class="tr"></span><span class="tl">Accent line</span></label>
           <label class="tgl"><input type="checkbox" data-k="showStats"><span class="tr"></span><span class="tl">Stats row</span></label>
           <label class="tgl"><input type="checkbox" data-k="transparent"><span class="tr"></span><span class="tl">Transparent PNG</span></label>
           <label class="tgl"><input type="checkbox" data-k="showSafeGuide"><span class="tr"></span><span class="tl">Story safe guides</span></label>
@@ -1671,7 +1687,13 @@ const THEMES = [
   { name: 'Blueprint', kind: 'studio',  pal: { bg: '#0d2137', surface: '#123049', text: '#eaf2ff', muted: '#8fa8c4', accent: '#ffd166', accent2: '#7fb4ff' }, fonts: { d: 'mono', n: 'mono', b: 'mono' }, texture: 'grid', radius: 6, week: 'bars', glow: 15 },
   { name: 'Detail',    kind: 'detail',  pal: { bg: '#0b0e11', surface: '#161b20', text: '#f9fafb', muted: '#8b949e', accent: '#38a8d8', accent2: '#4ec98e' }, fonts: { d: 'grotesk', n: 'inter', b: 'inter' }, texture: 'none', radius: 24, week: 'strip', glow: 20 },
   { name: 'Bento',     kind: 'dash',    pal: { bg: '#101418', surface: '#1a2026', text: '#f2f5f8', muted: '#8b949e', accent: '#ffb35c', accent2: '#35d0ff' }, fonts: { d: 'grotesk', n: 'inter', b: 'inter' }, texture: 'grid', radius: 26, week: 'dots', glow: 30 },
-  { name: 'Pulse',     kind: 'pulse',   pal: { bg: '#101511', surface: '#1b231d', text: '#f4f8ee', muted: '#9dab9c', accent: '#c8f574', accent2: '#9ac4ff' }, fonts: { d: 'grotesk', n: 'grotesk', b: 'inter' }, texture: 'none', radius: 30, week: 'strip', glow: 20 }
+  { name: 'Pulse',     kind: 'pulse',   pal: { bg: '#101511', surface: '#1b231d', text: '#f4f8ee', muted: '#9dab9c', accent: '#c8f574', accent2: '#9ac4ff' }, fonts: { d: 'grotesk', n: 'grotesk', b: 'inter' }, texture: 'none', radius: 30, week: 'strip', glow: 20 },
+  { name: 'Aurora', kind: 'orbit', pal: { bg: '#071822', surface: '#102f38', text: '#edfff9', muted: '#9bc1bb', accent: '#68f5bd', accent2: '#9c9aff' }, mesh: ['#071822','#123d48','#253660'], fonts: { d: 'grotesk', n: 'grotesk', b: 'inter' }, texture: 'none', radius: 32, week: 'ring', glow: 50 },
+  { name: 'Desert Gold', kind: 'editorial', pal: { bg: '#21160f', surface: '#38271a', text: '#fff5dc', muted: '#bda98a', accent: '#edc879', accent2: '#e37e58' }, fonts: { d: 'fraunces', n: 'inter', b: 'inter' }, texture: 'grain', radius: 20, week: 'dots', glow: 20 },
+  { name: 'Cyberwave', kind: 'signal', pal: { bg: '#100b25', surface: '#211641', text: '#f6f3ff', muted: '#aea1c8', accent: '#fa58d3', accent2: '#4df0ed' }, mesh: ['#100b25','#29104b','#16324a'], fonts: { d: 'black', n: 'mono', b: 'inter' }, texture: 'grid', radius: 12, week: 'bars', glow: 55 },
+  { name: 'Matcha', kind: 'studio', pal: { bg: '#e9eddf', surface: '#fafbf3', text: '#253326', muted: '#778473', accent: '#4b7657', accent2: '#b67b4e' }, fonts: { d: 'fraunces', n: 'inter', b: 'inter' }, texture: 'grain', radius: 26, week: 'strip', glow: 0 },
+  { name: 'Midnight Ruby', kind: 'studio', pal: { bg: '#190d17', surface: '#311a2a', text: '#fff2f4', muted: '#b69ca8', accent: '#ff647e', accent2: '#f6c9a7' }, fonts: { d: 'oswald', n: 'grotesk', b: 'inter' }, texture: 'scan', radius: 18, week: 'heat', glow: 30 }
+
 ];
 const TH_DETAIL = 15, TH_DASH = 16, TH_PULSE = 17;
 
@@ -1700,13 +1722,14 @@ const S = {
   radius: 28, texture: 'grid', glow: 30, weekStyle: 'strip',
   sep: '·', doneSym: '✓', done2Sym: '✓✓', dateFormat: 'mdy',
   unitSets: 'SETS', unitBpm: 'BPM', weekHdr: 'WEEKLY ACTIVITY',
+  showHeroLine: true, titleX: 0, titleY: 0,
   showStats: true, showSessionTimes: true, timeFormat: '24', transparent: false, showSafeGuide: false, safeShift: 0
 };
 
 const DESIGN_KEYS = ['style', 'mesh', 'accent', 'accent2', 'cardBg', 'surface', 'textCol', 'muted',
   'titleFont', 'numFont', 'bodyFont', 'fontScale', 'weight', 'tracking', 'upper', 'radius', 'texture',
   'glow', 'weekStyle', 'sep', 'doneSym', 'done2Sym', 'dateFormat', 'unitSets', 'unitBpm', 'weekHdr',
-  'showStats', 'showSessionTimes', 'timeFormat', 'transparent', 'showSafeGuide',
+  'showHeroLine', 'titleX', 'titleY', 'showStats', 'showSessionTimes', 'timeFormat', 'transparent', 'showSafeGuide',
   'whoopStrain', 'whoopZones', 'chartMode'];
 const SESSION_KEYS = DESIGN_KEYS.concat(['sport', 'icon', 'belt', 'title', 'tag', 'device', 'muscleTag',
   'dist', 'mainLbl', 'date', 'startTime', 'endTime', 'endDayOffset', 'weekCount',
@@ -1866,27 +1889,27 @@ function renderStatsManager() {
 }
 
 /* ---- zone colors ---- */
+const COLOR_KEYS = ['accent', 'accent2', 'cardBg', 'surface', 'textCol', 'muted'];
+const COLOR_LABELS = ['Accent', 'Accent 2', 'Background', 'Surface', 'Text', 'Muted'];
+function colorField(label, value, update) {
+  const field = document.createElement('div'); field.className = 'field';
+  const title = document.createElement('span'); title.className = 'lbl'; title.textContent = label;
+  const row = document.createElement('div'); row.className = 'color-control';
+  const picker = document.createElement('input'); picker.type = 'color'; picker.className = 'swatch'; picker.value = value; picker.setAttribute('aria-label', label + ' color picker');
+  const hex = document.createElement('input'); hex.className = 'color-hex'; hex.type = 'text'; hex.value = value.toUpperCase(); hex.maxLength = 7; hex.pattern = '#?[0-9a-fA-F]{6}'; hex.setAttribute('aria-label', label + ' hex color'); hex.spellcheck = false;
+  picker.oninput = () => { hex.value = picker.value.toUpperCase(); update(picker.value); };
+  hex.oninput = () => { const v = hex.value.trim(); if (/^#?[0-9a-fA-F]{6}$/.test(v)) { const color = (v[0] === '#' ? v : '#' + v).toLowerCase(); picker.value = color; update(color); } };
+  hex.onblur = () => { hex.value = picker.value.toUpperCase(); };
+  row.append(picker, hex); field.append(title, row); return field;
+}
+function buildColorGrid() {
+  const box = $('colorGrid'); box.innerHTML = '';
+  COLOR_KEYS.forEach((key, i) => box.appendChild(colorField(COLOR_LABELS[i], S[key], value => { S[key] = value; if (key === 'cardBg') S.mesh = null; sched(); })));
+}
 function buildZoneGrid() {
-  const box = $('zoneRow');
-  box.innerHTML = '';
-  const strainLab = document.createElement('label');
-  strainLab.className = 'field';
-  strainLab.innerHTML = '<span class="lbl">Strain</span>';
-  const strainInp = document.createElement('input');
-  strainInp.type = 'color'; strainInp.className = 'swatch'; strainInp.value = S.whoopStrain;
-  strainInp.oninput = () => { S.whoopStrain = strainInp.value; sched(); };
-  strainLab.appendChild(strainInp);
-  box.appendChild(strainLab);
-  S.whoopZones.forEach((z, i) => {
-    const lab = document.createElement('label');
-    lab.className = 'field';
-    lab.innerHTML = '<span class="lbl">Zone ' + (i + 1) + '</span>';
-    const inp = document.createElement('input');
-    inp.type = 'color'; inp.className = 'swatch'; inp.value = z;
-    inp.oninput = () => { S.whoopZones[i] = inp.value; sched(); };
-    lab.appendChild(inp);
-    box.appendChild(lab);
-  });
+  const box = $('zoneRow'); box.innerHTML = '';
+  box.appendChild(colorField('Strain', S.whoopStrain, value => { S.whoopStrain = value; sched(); }));
+  S.whoopZones.forEach((z, i) => box.appendChild(colorField('Zone ' + (i + 1), z, value => { S.whoopZones[i] = value; sched(); })));
 }
 
 /* ---- theme / design kit ---- */
@@ -1928,6 +1951,7 @@ function syncUI() {
     else el.value = S[k];
   });
   document.querySelectorAll('.tile').forEach((t, i) => t.classList.toggle('active', i === S.style));
+  buildColorGrid();
   buildZoneGrid();
   buildWeekGrid();
   updateBeltVisibility();
@@ -1941,6 +1965,29 @@ const LS = {
 };
 const PRESET_KEY = 'tcstudio.presets.v1';
 const SESSION_KEY = 'tcstudio.session.v1';
+const PALETTE_KEY = 'tcstudio.colorPalettes.v1';
+function renderColorPalettes() {
+  const list = LS.get(PALETTE_KEY, []), box = $('paletteList'); box.innerHTML = '';
+  if (!list.length) { const empty = document.createElement('div'); empty.className = 'empty'; empty.textContent = 'No saved palettes yet.'; box.appendChild(empty); return; }
+  list.forEach((palette, i) => {
+    const row = document.createElement('div'); row.className = 'palette-item';
+    const dots = document.createElement('span'); dots.className = 'palette-dots';
+    COLOR_KEYS.slice(0, 4).forEach(k => { const dot = document.createElement('i'); dot.style.background = palette.colors[k]; dots.appendChild(dot); });
+    const name = document.createElement('span'); name.className = 'palette-name'; name.textContent = palette.name; name.title = palette.name;
+    const apply = document.createElement('button'); apply.type = 'button'; apply.className = 'btn'; apply.textContent = 'Apply';
+    apply.onclick = () => { COLOR_KEYS.forEach(k => { if (palette.colors[k]) S[k] = palette.colors[k]; }); if (palette.colors.whoopStrain) S.whoopStrain = palette.colors.whoopStrain; if (Array.isArray(palette.colors.whoopZones)) S.whoopZones = palette.colors.whoopZones.slice(); S.mesh = Array.isArray(palette.colors.mesh) ? palette.colors.mesh.slice() : null; syncUI(); sched(); toast('Palette applied', 'ok'); };
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'iconbtn'; del.textContent = '✕'; del.title = 'Delete palette'; del.setAttribute('aria-label', 'Delete ' + palette.name);
+    del.onclick = () => { const current = LS.get(PALETTE_KEY, []); current.splice(i, 1); LS.set(PALETTE_KEY, current); renderColorPalettes(); };
+    row.append(dots, name, apply, del); box.appendChild(row);
+  });
+}
+$('savePalette').onclick = () => {
+  const name = $('paletteName').value.trim(); if (!name) { toast('Enter a palette name first', 'warn'); $('paletteName').focus(); return; }
+  const colors = {}; COLOR_KEYS.forEach(k => colors[k] = S[k]); colors.whoopStrain = S.whoopStrain; colors.whoopZones = S.whoopZones.slice(); colors.mesh = S.mesh ? S.mesh.slice() : null;
+  const list = LS.get(PALETTE_KEY, []); list.push({ name, colors });
+  try { localStorage.setItem(PALETTE_KEY, JSON.stringify(list)); } catch (e) { toast('Could not save colors in this browser', 'warn'); return; }
+  $('paletteName').value = ''; renderColorPalettes(); toast('Colors saved', 'ok');
+};
 let sessionTimer = 0;
 function saveSession() {
   clearTimeout(sessionTimer);
@@ -2050,7 +2097,7 @@ function drawHeader(c, M, TOP) {
   txt(c, up(S.tag), M, TOP, fs(30), 700, S.accent, 'left', S.bodyFont);
   txt(c, fmtDate(), W - M, TOP, fs(26), 600, S.muted, 'right', S.numFont);
   const tSize = fs(104);
-  txt(c, S.title, M, TOP + fs(98), tSize, S.weight, S.textCol, 'left', S.titleFont, W - 2 * M - 150);
+  txt(c, S.title, M + (Number(S.titleX) || 0), TOP + fs(98) + (Number(S.titleY) || 0), tSize, S.weight, S.textCol, 'left', S.titleFont, W - 2 * M - 150);
   const when = sessionTimeText();
   if (when) {
     const width = W - 2 * M, cap = width * 0.57;
@@ -2085,14 +2132,16 @@ function drawHeader(c, M, TOP) {
 
 function drawHeroMetric(c, M, y, mult = 1) {
   txt(c, up(S.mainLbl), M, y, fs(28), 700, S.muted, 'left', S.bodyFont);
-  const val = String(S.dist || '0');
+  const val = String(S.dist == null ? '' : S.dist);
   txt(c, val, M, y + fs(150) * mult, fs(168) * mult, S.weight, S.textCol, 'left', S.numFont, W - 2 * M - 200);
+  if (S.showHeroLine) {
   c.save();
   if (S.glow > 0) { c.shadowColor = hexA(S.accent, 0.5 * S.glow / 100); c.shadowBlur = 24 * S.glow / 100; }
   c.fillStyle = S.accent;
   rr(c, M, y + fs(176) * mult, 132, 9, 4.5);
   c.fill();
   c.restore();
+  }
   return y + fs(210) * mult;
 }
 
@@ -2116,7 +2165,7 @@ function drawChartPanel(c, M, y, w, h = 300) {
     drawSmoothHeartRateChart(c, M + pad, y + 66, w - pad * 2, h - 100, S.accent, S.textCol, 0.16, 18 * S.glow / 100, 5);
   } else {
     txt(c, up('Route'), M + pad, y + 44, fs(22), 700, S.muted, 'left', S.bodyFont);
-    txt(c, S.dist + ' KM', M + w - pad, y + 44, fs(22), 700, S.muted, 'right', S.numFont);
+    txt(c, String(S.dist == null ? '' : S.dist).trim() ? S.dist + ' KM' : '', M + w - pad, y + 44, fs(22), 700, S.muted, 'right', S.numFont);
     drawMiniRoute(c, M + pad, y + 60, w - pad * 2, h - 92, S.accent);
   }
   return y + h;
@@ -2474,6 +2523,7 @@ function statContext(st) {
   const sets = parseFloat(S.dist) || 0;
   const sec = timeStatSec();
   const strength = S.sport === 'gym' || S.sport === 'karate';
+  if (st.id === 'time' && String(S.dist == null ? '' : S.dist).trim() === '') return '';
   if (st.id === 'time') return strength ? Math.round(sets) + ' ' + up(S.unitSets || 'sets') : (+S.dist || 0).toFixed(1) + ' km';
   if (st.id === 'hr') return 'max ' + (S.maxHrVal || Math.round(whoopMaxHr() * 0.9));
   if (st.id === 'cal') return sec > 0 ? (statNum('cal') / (sec / 60)).toFixed(1) + '/min' : 'session';
@@ -2774,7 +2824,7 @@ function drawDashTheme(c, TOP, contentBot, weekY, weekH) {
   txt(c, up(S.mainLbl), M + pad, y + pad + fs(20), fs(24), 700, S.muted, 'left', S.bodyFont);
   txt(c, String(S.dist), M + pad, y + pad + fs(128), fs(128), S.weight, S.textCol, 'left', S.numFont, hw - pad * 2 - 90);
   const dw = measW(c, String(S.dist), fs(128), S.weight, S.numFont);
-  txt(c, up(strength ? (S.unitSets || 'sets') : 'km'), M + pad + Math.min(dw, hw - pad * 2 - 90) + 14, y + pad + fs(128), fs(30), 700, S.muted, 'left', S.bodyFont);
+  if (String(S.dist == null ? '' : S.dist).trim()) txt(c, up(strength ? (S.unitSets || 'sets') : 'km'), M + pad + Math.min(dw, hw - pad * 2 - 90) + 14, y + pad + fs(128), fs(30), 700, S.muted, 'left', S.bodyFont);
   const spY = y + heroH - pad - heroH * 0.30;
   const hasHr = S.chartMode === 'hr' && S.hrSeries.length >= 6;
   const hasRoute = S.chartMode === 'route' && S.route.length >= 3;
@@ -2839,7 +2889,7 @@ function drawDashTheme(c, TOP, contentBot, weekY, weekH) {
     sparkline(c, M + p3, ly + p3 + 34, w - p3 * 2, lowH - p3 * 2 - 40, true);
   } else if (hasRoute) {
     txt(c, up('Route'), M + p3, ly + p3 + fs(16), fs(22), 700, S.muted, 'left', S.bodyFont);
-    txt(c, S.dist + ' KM', M + w - p3, ly + p3 + fs(16), fs(22), 700, S.muted, 'right', S.numFont);
+    txt(c, String(S.dist == null ? '' : S.dist).trim() ? S.dist + ' KM' : '', M + w - p3, ly + p3 + fs(16), fs(22), 700, S.muted, 'right', S.numFont);
     drawMiniRoute(c, M + p3, ly + p3 + 30, w - p3 * 2, lowH - p3 * 2 - 36, S.accent);
   } else {
     txt(c, up('Heart rate zones'), M + p3, ly + p3 + fs(16), fs(22), 700, S.muted, 'left', S.bodyFont);
@@ -2907,7 +2957,7 @@ function drawPulseHero(c, x, y, w, h) {
   txt(c, String(S.dist == null ? '' : S.dist), x + pad, y + h * 0.64, fs(150), S.weight, S.textCol, 'left', S.numFont, w - 350);
   c.save();
   c.fillStyle = S.accent;
-  rr(c, x + pad, y + h - 53, 25, 6, 3); c.fill();
+  if (S.showHeroLine) { rr(c, x + pad, y + h - 53, 25, 6, 3); c.fill(); }
   c.restore();
   txt(c, up(S.mainLbl || ''), x + pad + 39, y + h - 43, fs(23), 700, S.textCol, 'left', S.bodyFont, w - 390);
 
@@ -3096,6 +3146,53 @@ function drawPulseTheme(c, TOP, contentBot, weekY, weekH) {
   if (items.length) drawPulseStats(c, M, my + visualH + gap, w, statsH, items);
 }
 
+/* Three original layouts: each has a different composition, not just a palette. */
+function customChart(c, x, y, w, h) {
+  if (S.chartMode === 'route' && S.route && S.route.length >= 3) drawMiniRoute(c, x, y, w, h, S.accent2);
+  else if (S.chartMode === 'hr' && S.hrSeries && S.hrSeries.length >= 6) drawSmoothHeartRateChart(c, x, y, w, h, S.accent2, S.textCol, 0.12, 0, 4);
+}
+function drawOrbitTheme(c, TOP, contentBot) {
+  const M = 72, w = W - 144; drawHeader(c, M, TOP);
+  const y = TOP + fs(210), h = Math.min(480, (contentBot - y) * .48);
+  panelCard(c, M, y, w, h, .75);
+  const cx = M + w * .29, cy = y + h * .51, r = Math.min(h * .34, w * .21);
+  c.save(); c.lineWidth = 3; c.strokeStyle = hexA(S.accent, .30); c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
+  c.lineWidth = 12; c.strokeStyle = S.accent; c.lineCap = 'round'; c.beginPath(); c.arc(cx, cy, r, -Math.PI * .62, Math.PI * .38); c.stroke();
+  c.fillStyle = S.accent2; c.beginPath(); c.arc(cx + r * .75, cy - r * .66, 8, 0, Math.PI * 2); c.fill(); c.restore();
+  txt(c, String(S.dist == null ? '' : S.dist), cx, cy + fs(23), fs(85), S.weight, S.textCol, 'center', S.numFont, r * 1.65);
+  txt(c, up(S.mainLbl), M + w * .56, y + h * .36, fs(27), 700, S.accent, 'left', S.bodyFont, w * .38);
+  txt(c, up('Session overview'), M + w * .56, y + h * .46, fs(21), 600, S.muted, 'left', S.bodyFont, w * .38);
+  customChart(c, M + w * .56, y + h * .57, w * .36, h * .23);
+  const remaining = contentBot - (y + h + 30); const n = S.showStats ? Math.min(6, S.stats.filter(a => a.on).length) : 0;
+  if (n) drawStatsRow(c, M, y + h + 30, w, Math.max(110, Math.min(180, (remaining - 48) / Math.ceil(n / 2))), true);
+}
+function drawEditorialTheme(c, TOP, contentBot) {
+  const M = 72, w = W - 144; drawHeader(c, M, TOP);
+  const y = TOP + fs(220), h = Math.min(450, (contentBot - y) * .43);
+  c.save(); c.fillStyle = S.accent; c.fillRect(M, y, 10, h); c.restore();
+  txt(c, up('The session'), M + 35, y + 48, fs(22), 700, S.accent, 'left', S.bodyFont);
+  txt(c, String(S.dist == null ? '' : S.dist), M + 35, y + h * .61, fs(175), S.weight, S.textCol, 'left', S.numFont, w * .55);
+  txt(c, up(S.mainLbl), M + 35, y + h * .79, fs(29), 700, S.muted, 'left', S.bodyFont, w * .55);
+  if (S.showHeroLine) { c.save(); c.fillStyle = S.accent; c.fillRect(M + 35, y + h - 12, 105, 5); c.restore(); }
+  c.save(); c.strokeStyle = hexA(S.textCol, .18); c.lineWidth = 2; c.beginPath(); c.moveTo(M + w * .64, y + 32); c.lineTo(M + w * .64, y + h - 32); c.stroke(); c.restore();
+  txt(c, up('Performance'), M + w * .69, y + 58, fs(22), 700, S.muted, 'left', S.bodyFont, w * .28);
+  customChart(c, M + w * .69, y + 100, w * .28, h * .55);
+  const remaining = contentBot - (y + h + 36); const n = S.showStats ? Math.min(6, S.stats.filter(a => a.on).length) : 0;
+  if (n) drawStatsRow(c, M, y + h + 36, w, Math.max(110, Math.min(175, (remaining - 48) / Math.ceil(n / 2))), true);
+}
+function drawSignalTheme(c, TOP, contentBot) {
+  const M = 72, w = W - 144; drawHeader(c, M, TOP);
+  const y = TOP + fs(205), h = Math.min(420, (contentBot - y) * .40);
+  c.save(); c.fillStyle = hexA(S.surface, .94); c.beginPath(); c.moveTo(M + 32, y); c.lineTo(M + w, y); c.lineTo(M + w, y + h - 32); c.lineTo(M + w - 32, y + h); c.lineTo(M, y + h); c.lineTo(M, y + 32); c.closePath(); c.fill();
+  c.strokeStyle = S.accent; c.lineWidth = 3; c.stroke(); c.restore();
+  txt(c, '01 / ' + up(S.mainLbl), M + 35, y + 52, fs(23), 700, S.accent2, 'left', S.bodyFont, w - 70);
+  txt(c, String(S.dist == null ? '' : S.dist), M + 35, y + h * .65, fs(145), S.weight, S.textCol, 'left', S.numFont, w * .52);
+  if (S.showHeroLine) { c.save(); c.fillStyle = S.accent; c.fillRect(M + 35, y + h - 40, 125, 6); c.restore(); }
+  customChart(c, M + w * .60, y + 100, w * .33, h * .55);
+  const remaining = contentBot - (y + h + 28); const n = S.showStats ? Math.min(6, S.stats.filter(a => a.on).length) : 0;
+  if (n) drawStatsRow(c, M, y + h + 28, w, Math.max(110, Math.min(175, (remaining - 48) / Math.ceil(n / 2))), true);
+}
+
 function drawSafeOverlay(c) {
   if (!S.showSafeGuide) return;
   c.save();
@@ -3128,7 +3225,10 @@ function drawCard(c, w, st, isExport = false) {
   const weekY = BOT - 16 - weekH;
   const contentBot = weekH ? weekY - 26 : BOT;
   const kind = (THEMES[st] || THEMES[0]).kind;
-  if (kind === 'detail') drawDetailTheme(c, TOP, contentBot, weekY, weekH);
+  if (kind === 'orbit') drawOrbitTheme(c, TOP, contentBot);
+  else if (kind === 'editorial') drawEditorialTheme(c, TOP, contentBot);
+  else if (kind === 'signal') drawSignalTheme(c, TOP, contentBot);
+  else if (kind === 'detail') drawDetailTheme(c, TOP, contentBot, weekY, weekH);
   else if (kind === 'dash') drawDashTheme(c, TOP, contentBot, weekY, weekH);
   else if (kind === 'pulse') drawPulseTheme(c, TOP, contentBot, weekY, weekH);
   else drawStudioTheme(c, TOP, contentBot, weekY, weekH);
@@ -3169,6 +3269,7 @@ function buildFontSelects() {
   });
 }
 
+$('resetTitlePosition').onclick = () => { S.titleX = 0; S.titleY = 0; syncUI(); sched(); };
 document.querySelectorAll('[data-k]').forEach(el => {
   const k = el.dataset.k;
   el.addEventListener('input', () => {
@@ -3997,6 +4098,7 @@ buildThemeTiles();
 buildBeltRow();
 renderStatsManager();
 renderPresets();
+renderColorPalettes();
 const session = LS.get(SESSION_KEY, null);
 if (session && typeof session === 'object') {
   // Older saved sessions predate clock times; don't attach demo times to them.
@@ -4016,5 +4118,6 @@ render();
 ].forEach(f => document.fonts.load(f).then(sched).catch(() => {}));
 window.__tcReady = true;
 </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
