@@ -7,7 +7,7 @@
 <title>TrainCard Studio — workout story cards</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Space+Grotesk:wght@500;700&family=Archivo+Black&family=Bebas+Neue&family=Oswald:wght@500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Fraunces:wght@600;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Space+Grotesk:wght@500;700&family=Archivo+Black&family=Bebas+Neue&family=Oswald:wght@500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Fraunces:wght@600;700;900&family=Anton&family=Barlow+Condensed:wght@400;600;700;800&family=DM+Sans:wght@400;600;700;800&family=Manrope:wght@400;600;700;800&family=Montserrat:wght@400;600;700;800&family=Playfair+Display:wght@400;600;700;900&family=Roboto+Condensed:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#0d1015; --panel:#151a21; --panel2:#1b212a; --line:#262e39; --line2:#333d4a;
@@ -357,7 +357,7 @@ input[type=color].swatch::-moz-color-swatch{border:none; border-radius:6px}
       <div class="panel-h"><span class="n">5</span><h2>Layout &amp; widgets</h2><span class="hint">clean by default</span></div>
       <div class="panel-b">
         <div class="grid3">
-          <label class="field"><span class="lbl">Week widget</span><select class="sel" data-k="weekStyle"><option value="strip">Strip</option><option value="dots">Dots</option><option value="bars">Bars</option><option value="heat">Heat tiles</option><option value="ring">Ring</option><option value="none">Hidden</option></select></label>
+          <label class="field"><span class="lbl">Week widget</span><select class="sel" data-k="weekStyle"><option value="strip">Strip</option><option value="dots">Dots</option><option value="bars">Bars</option><option value="heat">Heat tiles</option><option value="ring">Ring</option><option value="steps">Steps</option><option value="pills">Pills</option><option value="none">Hidden</option></select></label>
           <label class="field"><span class="lbl">Texture</span><select class="sel" data-k="texture"><option value="none">Clean</option><option value="grid">Fine grid</option><option value="grain">Grain</option><option value="scan">Scanlines</option></select></label>
           <label class="field"><span class="lbl">Chart</span><select class="sel" data-k="chartMode"><option value="hr">Heart rate</option><option value="route">Route</option><option value="none">Hidden</option></select></label>
         </div>
@@ -383,7 +383,18 @@ input[type=color].swatch::-moz-color-swatch{border:none; border-radius:6px}
         </div>
         <div class="divider"></div>
         <span class="sub">Week days · tap to cycle 0 → 1 → 2</span>
+        <p class="zhint">Tapping a day also moves the highlight to it. Choose a different highlighted day below without changing its activity.</p>
         <div class="weekrow" id="weekGrid"></div>
+        <label class="field"><span class="lbl">Highlighted day</span><select class="sel" data-k="weekHighlight"><option value="auto">Automatic · today</option><option value="none">No highlight</option><option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option></select></label>
+        <div class="divider"></div>
+        <span class="sub">Streak badge</span>
+        <p class="zhint">A separate streak badge above the weekly activity. Set its value manually.</p>
+        <label class="tgl"><input type="checkbox" data-k="showStreak"><span class="tr"></span><span class="tl">Show flame streak</span></label>
+        <div class="grid3">
+          <label class="field"><span class="lbl">Streak value</span><input class="inp" type="text" maxlength="8" data-k="streakValue" placeholder="7"></label>
+          <label class="field"><span class="lbl">Streak label</span><input class="inp" type="text" maxlength="18" data-k="streakLabel" placeholder="DAY STREAK"></label>
+          <label class="field"><span class="lbl">Flame color</span><input class="swatch" type="color" data-k="streakColor"></label>
+        </div>
       </div>
     </section>
 
@@ -706,8 +717,8 @@ function drawSmoothHeartRateChart(c, gx, gy, gw, gh, strokeCol = S.accent, lineC
     ? S.hrSeries
     : [96, 104, 112, 108, 122, 134, 128, 142, 138, 152, 146, 158, 149, 162, 155, 166];
 
-  const minV = Math.min(...pts) - 6;
-  const maxV = Math.max(...pts) + 6;
+  const minV = pts.reduce((a,v)=>Math.min(a,v), Infinity) - 6;
+  const maxV = pts.reduce((a,v)=>Math.max(a,v), -Infinity) + 6;
   const range = Math.max(12, maxV - minV);
 
   const coords = pts.map((v, i) => [
@@ -717,13 +728,7 @@ function drawSmoothHeartRateChart(c, gx, gy, gw, gh, strokeCol = S.accent, lineC
 
   function traceSmoothCurve() {
     c.moveTo(coords[0][0], coords[0][1]);
-    for (let i = 0; i < coords.length - 1; i++) {
-      const xc = (coords[i][0] + coords[i + 1][0]) / 2;
-      const yc = (coords[i][1] + coords[i + 1][1]) / 2;
-      c.quadraticCurveTo(coords[i][0], coords[i][1], xc, yc);
-    }
-    const last = coords[coords.length - 1];
-    c.lineTo(last[0], last[1]);
+    for (let i = 1; i < coords.length; i++) c.lineTo(coords[i][0], coords[i][1]);
   }
 
   c.save();
@@ -1081,7 +1086,7 @@ function sessionTimeText() {
     }
     parts.push(up('End') + ' ' + end + (days ? ' +' + days + 'd' : ''));
   }
-  return parts.join('  ' + (S.sep || '·') + '  ');
+  return parts.join('\n');
 }
 
 // Recognize explicitly labelled clock times in pasted workout text without
@@ -1273,7 +1278,7 @@ function parseFitBuffer(buf) {
             }
           } else if (f.num === 3 && f.size === 1) {
             const v = view.getUint8(pos);
-            if (v !== 0xFF && v > 35 && v < 240) {
+            if (v !== 0xFF && v > 0) {
               hrSum += v;
               hrCnt++;
               rawHrList.push(v);
@@ -1336,19 +1341,8 @@ function parseFitBuffer(buf) {
     }
   }
 
-  // Smooth and summarize HR points into 22 samples for a silky curve like the reference
-  let smoothedHr = [];
-  if (rawHrList.length >= 8) {
-    const buckets = 20;
-    const chunk = rawHrList.length / buckets;
-    for (let i = 0; i < buckets; i++) {
-      const start = Math.floor(i * chunk);
-      const endIdx = Math.max(start + 1, Math.floor((i + 1) * chunk));
-      const slice = rawHrList.slice(start, endIdx);
-      const avg = slice.reduce((a, b) => a + b, 0) / slice.length;
-      smoothedHr.push(Math.round(avg));
-    }
-  }
+  // Keep every valid recorded BPM rather than averaging away peaks.
+  const smoothedHr = rawHrList.slice();
 
   const finalSets = activeSetsCount > 0 ? activeSetsCount : activeLapsCount;
   const isStrength = (fitSport === 10 || fitSubSport === 20 || activeSetsCount > 0);
@@ -1376,8 +1370,8 @@ function parseFitBuffer(buf) {
     sessionCalories,
     pts,
     hrSeries: smoothedHr,
-    maxHr: rawHrList.length ? Math.max(...rawHrList) : 0,
-    minHr: rawHrList.length ? Math.min(...rawHrList) : 0,
+    maxHr: rawHrList.reduce((a, v) => Math.max(a, v), 0),
+    minHr: rawHrList.length ? rawHrList.reduce((a, v) => Math.min(a, v), Infinity) : 0,
     distKm: finalDistKm,
     durationSec: Math.round(finalDurationSec),
     startEpochMs: fitStart === null ? null : (fitStart + 631065600) * 1000,
@@ -1409,11 +1403,11 @@ async function handleTrackFile(f) {
       }
       const res = parseFitBuffer(buf);
       if (res) {
-        if (res.hrSeries && res.hrSeries.length >= 6) {
+        if (res.hrSeries && res.hrSeries.length) {
           S.hrSeries = res.hrSeries;
           S.maxHrVal = res.maxHr;
           S.minHrVal = res.minHr;
-        }
+        } else { S.hrSeries = []; S.maxHrVal = 0; S.minHrVal = 0; }
         if (res.isStrength) {
           applySportMode('gym');
           S.dist = String(res.activeSets || 17);
@@ -1534,21 +1528,18 @@ async function handleTrackFile(f) {
         }
         const hrEl = pt.getElementsByTagName('gpxtpx:hr')[0]
           || pt.getElementsByTagName('ns3:hr')[0]
-          || pt.querySelector('hr, HeartRateBpm Value');
+          || pt.querySelector('hr, HeartRateBpm Value')
+          || Array.from(pt.getElementsByTagName('*')).find(el => (el.localName || '').toLowerCase() === 'hr');
         if (hrEl) {
           const h = parseFloat(hrEl.textContent);
-          if (!isNaN(h) && h > 35) { hrSum += h; hrCount++; rawHr.push(h); }
+          if (Number.isFinite(h) && h > 0 && h < 255) { hrSum += h; hrCount++; rawHr.push(h); }
         }
       });
     }
 
-    if (rawHr.length >= 8) {
-      const buckets = 20, chunk = rawHr.length / buckets;
-      S.hrSeries = Array.from({ length: buckets }, (_, i) => {
-        const sl = rawHr.slice(Math.floor(i * chunk), Math.max(Math.floor(i * chunk) + 1, Math.floor((i + 1) * chunk)));
-        return Math.round(sl.reduce((a, b) => a + b, 0) / sl.length);
-      });
-    }
+    S.hrSeries = rawHr.slice();
+    S.maxHrVal = rawHr.reduce((a,v) => Math.max(a,v), 0);
+    S.minHrVal = rawHr.length ? rawHr.reduce((a,v) => Math.min(a,v), Infinity) : 0;
 
     let totalKm = 0;
     if (pts.length > 1) {
@@ -1661,11 +1652,14 @@ const FONT_STACKS = {
   oswald: "Oswald, 'Arial Narrow', sans-serif",
   mono: "'JetBrains Mono', Consolas, Menlo, monospace",
   fraunces: "Fraunces, Georgia, serif",
-  georgia: "Georgia, 'Times New Roman', serif"
+  georgia: "Georgia, 'Times New Roman', serif",
+  anton: "Anton, Impact, sans-serif", barlow: "'Barlow Condensed', sans-serif", dmsans: "'DM Sans', sans-serif",
+  manrope: "Manrope, sans-serif", montserrat: "Montserrat, sans-serif", playfair: "'Playfair Display', Georgia, serif",
+  roboto: "'Roboto Condensed', sans-serif", spacemono: "'Space Mono', monospace"
 };
 const FONT_OPTIONS = [
   ['inter', 'Inter'], ['grotesk', 'Space Grotesk'], ['black', 'Archivo Black'], ['bebas', 'Bebas Neue'],
-  ['oswald', 'Oswald'], ['mono', 'JetBrains Mono'], ['fraunces', 'Fraunces'], ['georgia', 'Georgia']
+  ['oswald', 'Oswald'], ['mono', 'JetBrains Mono'], ['fraunces', 'Fraunces'], ['georgia', 'Georgia'], ['anton', 'Anton'], ['barlow', 'Barlow Condensed'], ['dmsans', 'DM Sans'], ['manrope', 'Manrope'], ['montserrat', 'Montserrat'], ['playfair', 'Playfair Display'], ['roboto', 'Roboto Condensed'], ['spacemono', 'Space Mono']
 ];
 
 /* 18 clean themes: studio cards and dedicated widget layouts. */
@@ -1692,7 +1686,16 @@ const THEMES = [
   { name: 'Desert Gold', kind: 'editorial', pal: { bg: '#21160f', surface: '#38271a', text: '#fff5dc', muted: '#bda98a', accent: '#edc879', accent2: '#e37e58' }, fonts: { d: 'fraunces', n: 'inter', b: 'inter' }, texture: 'grain', radius: 20, week: 'dots', glow: 20 },
   { name: 'Cyberwave', kind: 'signal', pal: { bg: '#100b25', surface: '#211641', text: '#f6f3ff', muted: '#aea1c8', accent: '#fa58d3', accent2: '#4df0ed' }, mesh: ['#100b25','#29104b','#16324a'], fonts: { d: 'black', n: 'mono', b: 'inter' }, texture: 'grid', radius: 12, week: 'bars', glow: 55 },
   { name: 'Matcha', kind: 'studio', pal: { bg: '#e9eddf', surface: '#fafbf3', text: '#253326', muted: '#778473', accent: '#4b7657', accent2: '#b67b4e' }, fonts: { d: 'fraunces', n: 'inter', b: 'inter' }, texture: 'grain', radius: 26, week: 'strip', glow: 0 },
-  { name: 'Midnight Ruby', kind: 'studio', pal: { bg: '#190d17', surface: '#311a2a', text: '#fff2f4', muted: '#b69ca8', accent: '#ff647e', accent2: '#f6c9a7' }, fonts: { d: 'oswald', n: 'grotesk', b: 'inter' }, texture: 'scan', radius: 18, week: 'heat', glow: 30 }
+  { name: 'Midnight Ruby', kind: 'studio', pal: { bg: '#190d17', surface: '#311a2a', text: '#fff2f4', muted: '#b69ca8', accent: '#ff647e', accent2: '#f6c9a7' }, fonts: { d: 'oswald', n: 'grotesk', b: 'inter' }, texture: 'scan', radius: 18, week: 'heat', glow: 30 },
+  { name: 'Race Ticket', kind: 'ticket', pal: { bg:'#e7e2d5', surface:'#fffdf3', text:'#1d2526', muted:'#6b7775', accent:'#e45c3c', accent2:'#276d64' }, fonts:{d:'barlow',n:'anton',b:'dmsans'}, texture:'grain',radius:14,week:'strip',glow:0 },
+  { name: 'Neon Terminal', kind: 'terminal', pal: { bg:'#090f13', surface:'#101f22', text:'#eafff4', muted:'#86a99f', accent:'#8bffba', accent2:'#53d9ff' }, fonts:{d:'spacemono',n:'spacemono',b:'mono'}, texture:'scan',radius:4,week:'bars',glow:30 },
+  { name: 'Championship', kind: 'podium', pal: { bg:'#10172d', surface:'#1e2a48', text:'#f9f8f2', muted:'#a5b4cb', accent:'#f9ce69', accent2:'#e98e80' }, fonts:{d:'anton',n:'anton',b:'manrope'}, texture:'none',radius:14,week:'heat',glow:20 },
+  { name: 'Vertical Flow', kind: 'flow', pal: { bg:'#f2ede9', surface:'#fffaf6', text:'#302435', muted:'#907e89', accent:'#a65078', accent2:'#5c77a8' }, fonts:{d:'playfair',n:'montserrat',b:'dmsans'}, texture:'none',radius:30,week:'dots',glow:0 }
+,
+  { name:'Monolith', kind:'monolith', pal:{bg:'#111014',surface:'#242128',text:'#f7f2ed',muted:'#a9a0a4',accent:'#f0b879',accent2:'#e98080'}, fonts:{d:'anton',n:'barlow',b:'manrope'},texture:'none',radius:16,week:'pills',glow:0 },
+  { name:'Studio Ledger', kind:'ledger', pal:{bg:'#e9e6dd',surface:'#faf8f1',text:'#222c29',muted:'#78837b',accent:'#396a58',accent2:'#ba775d'}, fonts:{d:'playfair',n:'dmsans',b:'dmsans'},texture:'grain',radius:12,week:'steps',glow:0 },
+  { name:'Velocity', kind:'velocity', pal:{bg:'#121d29',surface:'#1f3040',text:'#f4fafc',muted:'#a1b2bd',accent:'#62decb',accent2:'#f1ca78'}, fonts:{d:'barlow',n:'montserrat',b:'manrope'},texture:'grid',radius:18,week:'strip',glow:15 }
+
 
 ];
 const TH_DETAIL = 15, TH_DASH = 16, TH_PULSE = 17;
@@ -1702,7 +1705,7 @@ const S = {
   title: 'UPPER 1', tag: 'TRAINING SESSION', device: '', muscleTag: 'Strength Training',
   chartMode: 'hr', dist: '17', mainLbl: 'Total Sets',
   date: localDateInput(new Date()), startTime: '', endTime: '', endDayOffset: null,
-  weekCount: [1, 0, 1, 1, 2, 0, 1],
+  weekCount: [1, 0, 1, 1, 2, 0, 1], weekHighlight: 'auto', showStreak: false, streakValue: '7', streakLabel: 'DAY STREAK', streakColor: '#ff763d',
   whoopStrain: '#0093e7', whoopZones: ['#a8c4d4', '#38a8d8', '#4ec98e', '#f2a03d', '#ff5a36'],
   whoopMaxHr: 190, whoopStrainOverride: '',
   route: [], hrSeries: [96, 104, 112, 108, 122, 134, 128, 142, 138, 152, 146, 158, 149, 162, 155, 166],
@@ -1729,10 +1732,10 @@ const S = {
 const DESIGN_KEYS = ['style', 'mesh', 'accent', 'accent2', 'cardBg', 'surface', 'textCol', 'muted',
   'titleFont', 'numFont', 'bodyFont', 'fontScale', 'weight', 'tracking', 'upper', 'radius', 'texture',
   'glow', 'weekStyle', 'sep', 'doneSym', 'done2Sym', 'dateFormat', 'unitSets', 'unitBpm', 'weekHdr',
-  'showHeroLine', 'titleX', 'titleY', 'showStats', 'showSessionTimes', 'timeFormat', 'transparent', 'showSafeGuide',
+  'showHeroLine', 'titleX', 'titleY', 'showStreak', 'streakColor', 'showStats', 'showSessionTimes', 'timeFormat', 'transparent', 'showSafeGuide',
   'whoopStrain', 'whoopZones', 'chartMode'];
 const SESSION_KEYS = DESIGN_KEYS.concat(['sport', 'icon', 'belt', 'title', 'tag', 'device', 'muscleTag',
-  'dist', 'mainLbl', 'date', 'startTime', 'endTime', 'endDayOffset', 'weekCount',
+  'dist', 'mainLbl', 'date', 'startTime', 'endTime', 'endDayOffset', 'weekCount', 'weekHighlight', 'streakValue', 'streakLabel',
   'whoopMaxHr', 'whoopStrainOverride', 'stats', 'hrSeries', 'route', 'maxHrVal', 'minHrVal']);
 
 /* ===================== UI glue ===================== */
@@ -1842,11 +1845,12 @@ function buildBeltRow() {
 }
 
 /* ---- week editor ---- */
+function highlightedWeekDay() { return S.weekHighlight === 'none' ? -1 : S.weekHighlight === 'auto' || S.weekHighlight == null ? new Date().getDay() : Number(S.weekHighlight); }
 function buildWeekGrid() {
   const box = $('weekGrid');
   box.innerHTML = '';
   const days = I18N.en.days;
-  const today = new Date().getDay();
+  const today = highlightedWeekDay();
   S.weekCount.forEach((_, i) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -1856,7 +1860,7 @@ function buildWeekGrid() {
       b.innerHTML = '<span>' + days[i] + '</span><b>' + (v >= 2 ? S.done2Sym : v ? S.doneSym : '–') + '</b>';
     };
     paint();
-    b.onclick = () => { S.weekCount[i] = ((S.weekCount[i] | 0) + 1) % 3; paint(); sched(); };
+    b.onclick = () => { S.weekCount[i] = ((S.weekCount[i] | 0) + 1) % 3; S.weekHighlight = String(i); document.querySelector('[data-k=weekHighlight]').value = S.weekHighlight; buildWeekGrid(); sched(); };
     box.appendChild(b);
   });
 }
@@ -1950,7 +1954,7 @@ function syncUI() {
     if (el.type === 'checkbox') el.checked = !!S[k];
     else el.value = S[k];
   });
-  document.querySelectorAll('.tile').forEach((t, i) => t.classList.toggle('active', i === S.style));
+  document.querySelectorAll('.tile').forEach(t => t.classList.toggle('active', Number(t.dataset.themeIndex) === S.style));
   buildColorGrid();
   buildZoneGrid();
   buildWeekGrid();
@@ -2100,27 +2104,16 @@ function drawHeader(c, M, TOP) {
   txt(c, S.title, M + (Number(S.titleX) || 0), TOP + fs(98) + (Number(S.titleY) || 0), tSize, S.weight, S.textCol, 'left', S.titleFont, W - 2 * M - 150);
   const when = sessionTimeText();
   if (when) {
-    const width = W - 2 * M, cap = width * 0.57;
-    const baseSize = fs(23);
-    const estimate = measW(c, when, baseSize, 700, S.bodyFont);
-    const timeSize = baseSize * Math.min(1, cap / Math.max(1, estimate));
-    const timeWidth = Math.min(cap, measW(c, when, timeSize, 700, S.bodyFont) + 6);
-    const leftWidth = Math.max(40, width - timeWidth - 26);
-    const subSize = fs(34) * Math.min(1, leftWidth / Math.max(1, measW(c, S.muscleTag, fs(34), 500, S.bodyFont)));
-    const fitSize = Math.max(fs(22), subSize);
-    const subtitle = ellipsizeCanvasText(c, S.muscleTag, leftWidth, fitSize, 500, S.bodyFont);
-    // Reserve separate spaces so the subtitle and the clock stay readable.
+    const width = W - 2 * M, timeWidth = width * .40;
+    const leftWidth = width - timeWidth - 26;
+    const subSize = Math.max(fs(22), fs(34) * Math.min(1, leftWidth / Math.max(1, measW(c, S.muscleTag, fs(34), 500, S.bodyFont))));
+    const subtitle = ellipsizeCanvasText(c, S.muscleTag, leftWidth, subSize, 500, S.bodyFont);
     c.save(); c.beginPath(); c.rect(M, TOP + fs(108), leftWidth, fs(64)); c.clip();
-    txt(c, subtitle, M, TOP + fs(152), fitSize, 500, S.muted, 'left', S.bodyFont, leftWidth);
-    c.restore();
-    c.save(); c.beginPath(); c.rect(W - M - timeWidth - 2, TOP + fs(108), timeWidth + 2, fs(64)); c.clip();
-    txt(c, when, W - M, TOP + fs(152), timeSize, 700, S.textCol, 'right', S.bodyFont, timeWidth);
-    c.restore();
+    txt(c, subtitle, M, TOP + fs(152), subSize, 500, S.muted, 'left', S.bodyFont, leftWidth); c.restore();
+    const lines = when.split('\n');
+    lines.forEach((line, i) => txt(c, line, W - M, TOP + fs(134 + i * 29), fs(21), 700, S.textCol, 'right', S.bodyFont, timeWidth));
     const device = String(S.device || '').trim();
-    if (device) {
-      const label = ellipsizeCanvasText(c, device, width, fs(16), 500, S.bodyFont);
-      txt(c, label, M, TOP + fs(178), fs(16), 500, S.muted, 'left', S.bodyFont, width);
-    }
+    if (device) txt(c, ellipsizeCanvasText(c, device, leftWidth, fs(16), 500, S.bodyFont), M, TOP + fs(178), fs(16), 500, S.muted, 'left', S.bodyFont, leftWidth);
   } else {
     txt(c, S.muscleTag, M, TOP + fs(152), fs(34), 500, S.muted, 'left', S.bodyFont, W - 2 * M - 260);
     if (S.device) txt(c, S.device, W - M, TOP + fs(152), fs(26), 500, S.muted, 'right', S.bodyFont, 300);
@@ -2235,7 +2228,7 @@ function drawWeek(c, M, y, w, h) {
   const style = S.weekStyle;
   if (style === 'none') return;
   const days = I18N.en.days;
-  const today = new Date().getDay();
+  const today = highlightedWeekDay();
   const done = weekSummary();
   txt(c, up(S.weekHdr), M, y + 26, fs(24), 700, S.muted, 'left', S.bodyFont);
   txt(c, done + '/7', M + w, y + 26, fs(26), 800, S.accent, 'right', S.numFont);
@@ -2300,6 +2293,7 @@ function drawWeek(c, M, y, w, h) {
       c.restore();
       if (v) txt(c, String(v), cx, by - 10, fs(22), 800, S.textCol, 'center', S.numFont);
       txt(c, days[i][0], cx, gy + gh - 6, fs(22), 700, i === today ? S.accent : S.muted, 'center', S.bodyFont);
+      if (i === today) { c.save(); c.strokeStyle = S.accent; c.lineWidth = 2; c.beginPath(); c.arc(cx, gy + gh - 13, 18, 0, Math.PI * 2); c.stroke(); c.restore(); }
     }
   } else if (style === 'heat') {
     const sq = Math.min(88, cw - 18);
@@ -2323,6 +2317,28 @@ function drawWeek(c, M, y, w, h) {
       }
       c.restore();
       txt(c, days[i][0], cx, sy + sq + 30, fs(22), 700, i === today ? S.accent : S.muted, 'center', S.bodyFont);
+    }
+  } else if (style === 'steps' || style === 'pills') {
+    for (let i = 0; i < 7; i++) {
+      const v = S.weekCount[i] | 0, cx = M + cw * i + cw / 2;
+      c.save();
+      if (style === 'steps') {
+        const width = Math.min(75, cw-14), sy = gy+12;
+        c.fillStyle = v ? hexA(v > 1 ? S.accent2 : S.accent, .23) : hexA(S.surface,.8);
+        rr(c,cx-width/2,sy,width,gh-24,12);c.fill();
+        c.fillStyle = v ? (v>1 ? S.accent2 : S.accent) : hexA(S.muted,.3);
+        for(let j=0;j<2;j++){rr(c,cx-width/2+12,sy+gh-47-j*25,width-24,14,7); if(j<v)c.fill(); else {c.save();c.globalAlpha=.2;c.fill();c.restore();}}
+        txt(c, days[i][0],cx,sy+24,fs(20),700,S.textCol,'center',S.bodyFont);
+        if (i===today){c.strokeStyle=S.accent;c.lineWidth=3;rr(c,cx-width/2,sy,width,gh-24,12);c.stroke();}
+      } else {
+        const width=Math.min(86,cw-14), sy=gy+16;
+        c.fillStyle = v ? (v>1 ? S.accent2 : S.accent) : hexA(S.surface,.9); rr(c,cx-width/2,sy,width,gh-30,30); c.fill();
+        const ink=v ? readableOn(v>1?S.accent2:S.accent) : S.muted;
+        txt(c,days[i][0],cx,sy+30,fs(21),700,ink,'center',S.bodyFont);
+        txt(c,v ? (v>1?S.done2Sym:S.doneSym) : '–',cx,sy+65,fs(23),700,ink,'center',S.bodyFont);
+        if(i===today){c.strokeStyle=S.accent2;c.lineWidth=3;rr(c,cx-width/2-4,sy-4,width+8,gh-22,34);c.stroke();}
+      }
+      c.restore();
     }
   } else if (style === 'ring') {
     const r = Math.min(64, gh / 2 - 4);
@@ -2351,6 +2367,7 @@ function drawWeek(c, M, y, w, h) {
       c.fill();
       c.restore();
       txt(c, days[i][0], x, cy + 26, fs(20), 700, i === today ? S.accent : S.muted, 'center', S.bodyFont);
+      if (i === today) { c.save(); c.strokeStyle = S.accent; c.lineWidth = 2; c.beginPath(); c.arc(x, cy - 12, 15, 0, Math.PI * 2); c.stroke(); c.restore(); }
     }
   }
 }
@@ -2538,8 +2555,8 @@ function sparkline(c, x, y, w, h, colored) {
   if (!pts || pts.length < 6) return false;
   const max = whoopMaxHr();
   const b = zoneBounds();
-  const minV = Math.min.apply(null, pts.concat([b[0]])) - 4;
-  const maxV = Math.max.apply(null, pts.concat([max])) + 4;
+  const minV = pts.reduce((a,v) => Math.min(a,v), b[0]) - 4;
+  const maxV = pts.reduce((a,v) => Math.max(a,v), max) + 4;
   const range = Math.max(12, maxV - minV);
   const X = i => x + (i / (pts.length - 1)) * w;
   const Y = v => y + h - ((v - minV) / range) * h;
@@ -2548,7 +2565,7 @@ function sparkline(c, x, y, w, h, colored) {
   c.save();
   c.beginPath();
   c.moveTo(X(0), Y(pts[0]));
-  for (let i = 0; i < pts.length - 1; i++) { const m = mid(i, i + 1); c.quadraticCurveTo(X(i), Y(pts[i]), m[0], m[1]); }
+  for (let i = 1; i < pts.length; i++) c.lineTo(X(i), Y(pts[i]));
   c.lineTo(X(pts.length - 1), Y(pts[pts.length - 1]));
   c.lineTo(x + w, y + h); c.lineTo(x, y + h); c.closePath();
   const ag = c.createLinearGradient(0, y, 0, y + h);
@@ -2563,8 +2580,8 @@ function sparkline(c, x, y, w, h, colored) {
     c.strokeStyle = col;
     if (S.glow > 0) { c.shadowColor = hexA(col, 0.5 * S.glow / 100); c.shadowBlur = 10 * S.glow / 100; }
     c.beginPath();
-    if (i === 0) c.moveTo(X(0), Y(pts[0])); else { const m0 = mid(i - 1, i); c.moveTo(m0[0], m0[1]); }
-    if (i === pts.length - 1) c.lineTo(X(i), Y(pts[i])); else { const m1 = mid(i, i + 1); c.quadraticCurveTo(X(i), Y(pts[i]), m1[0], m1[1]); }
+    if (i === 0) continue;
+    c.moveTo(X(i-1), Y(pts[i-1])); c.lineTo(X(i), Y(pts[i]));
     c.stroke();
   }
   c.restore();
@@ -2986,8 +3003,7 @@ function drawPulseHero(c, x, y, w, h) {
 
 function drawPulseGraph(c, x, y, w, h, allSamples) {
   // Downsample for large imported workouts without replacing the user's data.
-  const stride = Math.max(1, Math.ceil(allSamples.length / 200));
-  const values = allSamples.filter((_, i) => i % stride === 0 || i === allSamples.length - 1);
+  const values = allSamples;
   let lo = Infinity, hi = -Infinity;
   values.forEach(v => { lo = Math.min(lo, v); hi = Math.max(hi, v); });
   lo -= 6; hi += 6;
@@ -2995,10 +3011,7 @@ function drawPulseGraph(c, x, y, w, h, allSamples) {
   const pts = values.map((v, i) => [x + w * i / (values.length - 1), y + h - (v - lo) / range * h]);
   const trace = () => {
     c.moveTo(pts[0][0], pts[0][1]);
-    for (let i = 0; i < pts.length - 1; i++) {
-      c.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2);
-    }
-    c.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+    for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
   };
   c.save();
   c.setLineDash([4, 9]);
@@ -3193,6 +3206,105 @@ function drawSignalTheme(c, TOP, contentBot) {
   if (n) drawStatsRow(c, M, y + h + 28, w, Math.max(110, Math.min(175, (remaining - 48) / Math.ceil(n / 2))), true);
 }
 
+function drawTicketTheme(c, TOP, contentBot) {
+  const M = 72, w = W - 144; drawHeader(c, M, TOP);
+  const y = TOP + fs(210), h = Math.min(440, (contentBot-y)*.40), cut = M+w*.68;
+  panelCard(c,M,y,w,h,1);
+  c.save(); c.setLineDash([10,12]); c.strokeStyle=hexA(S.textCol,.3); c.lineWidth=3; c.beginPath(); c.moveTo(cut,y+20); c.lineTo(cut,y+h-20); c.stroke(); c.setLineDash([]);
+  c.fillStyle=S.cardBg; [y,y+h].forEach(yy=>{c.beginPath();c.arc(cut,yy,18,0,Math.PI*2);c.fill();}); c.restore();
+  txt(c, up('Workout pass'), M+32,y+58,fs(23),700,S.accent,'left',S.bodyFont);
+  txt(c, String(S.dist == null ? '' : S.dist),M+32,y+h*.59,fs(142),S.weight,S.textCol,'left',S.numFont,w*.55);
+  txt(c, up(S.mainLbl),M+32,y+h*.78,fs(25),700,S.muted,'left',S.bodyFont,w*.55);
+  txt(c, 'SESSION',cut+28,y+62,fs(20),700,S.muted,'left',S.bodyFont,w*.26);
+  txt(c, fmtDate(),cut+28,y+102,fs(23),700,S.textCol,'left',S.bodyFont,w*.26);
+  customChart(c,cut+28,y+135,w*.25,h*.35);
+  if(S.showHeroLine){c.save();c.fillStyle=S.accent;c.fillRect(M+32,y+h-42,100,6);c.restore();}
+  const n=S.showStats?Math.min(6,S.stats.filter(a=>a.on).length):0, rem=contentBot-y-h-30;
+  if(n)drawStatsRow(c,M,y+h+30,w,Math.max(110,Math.min(175,(rem-48)/Math.ceil(n/2))),true);
+}
+function drawTerminalTheme(c, TOP, contentBot) {
+  const M=72,w=W-144; drawHeader(c,M,TOP); const y=TOP+fs(205),h=Math.min(430,(contentBot-y)*.40);
+  c.save();c.fillStyle=hexA(S.surface,.94);c.fillRect(M,y,w,h);c.strokeStyle=hexA(S.accent,.6);c.lineWidth=2;c.strokeRect(M,y,w,h);c.fillStyle=hexA(S.accent,.15);c.fillRect(M,y,w,55);c.restore();
+  txt(c,'●  ●  ●    SESSION.LOG',M+20,y+36,fs(19),700,S.accent,'left',S.bodyFont,w-40);
+  txt(c,'> '+up(S.mainLbl),M+30,y+115,fs(23),700,S.accent2,'left',S.bodyFont,w-60);
+  txt(c,String(S.dist == null?'':S.dist),M+30,y+h*.69,fs(138),S.weight,S.textCol,'left',S.numFont,w*.48);
+  customChart(c,M+w*.56,y+105,w*.37,h*.50);
+  if(S.showHeroLine){c.save();c.fillStyle=S.accent;c.fillRect(M+30,y+h-39,85,5);c.restore();}
+  const n=S.showStats?Math.min(6,S.stats.filter(a=>a.on).length):0,rem=contentBot-y-h-28;
+  if(n) drawStatsRow(c,M,y+h+28,w,Math.max(110,Math.min(175,(rem-48)/Math.ceil(n/2))),true);
+}
+function drawPodiumTheme(c, TOP, contentBot) {
+  const M=72,w=W-144; drawHeader(c,M,TOP); const y=TOP+fs(205),h=Math.min(470,(contentBot-y)*.43);
+  c.save();c.fillStyle=hexA(S.accent,.12);c.beginPath();c.moveTo(M,y);c.lineTo(M+w,y);c.lineTo(M+w*.82,y+h);c.lineTo(M+w*.18,y+h);c.closePath();c.fill();
+  c.strokeStyle=hexA(S.accent,.65);c.lineWidth=3;c.beginPath();c.moveTo(M+w*.18,y+h);c.lineTo(M,y);c.lineTo(M+w,y);c.lineTo(M+w*.82,y+h);c.stroke();c.restore();
+  txt(c,up('Performance'),M+w/2,y+50,fs(23),700,S.accent,'center',S.bodyFont);
+  txt(c,String(S.dist == null?'':S.dist),M+w/2,y+h*.59,fs(160),S.weight,S.textCol,'center',S.numFont,w*.7);
+  txt(c,up(S.mainLbl),M+w/2,y+h*.76,fs(27),700,S.muted,'center',S.bodyFont,w*.65);
+  if(S.showHeroLine){c.save();c.fillStyle=S.accent;c.fillRect(M+w/2-55,y+h-38,110,6);c.restore();}
+  const n=S.showStats?Math.min(6,S.stats.filter(a=>a.on).length):0,rem=contentBot-y-h-30;
+  if(n)drawStatsRow(c,M,y+h+30,w,Math.max(110,Math.min(175,(rem-48)/Math.ceil(n/2))),true);
+}
+function drawFlowTheme(c, TOP, contentBot) {
+  const M=72,w=W-144; drawHeader(c,M,TOP);const y=TOP+fs(205),h=Math.min(460,(contentBot-y)*.42), split=M+w*.52;
+  c.save(); c.fillStyle=hexA(S.accent,.13);rr(c,M,y,w*.47,h,Math.min(S.radius,35));c.fill(); c.restore();
+  txt(c,up(S.mainLbl),M+30,y+55,fs(24),700,S.accent,'left',S.bodyFont,w*.40);
+  txt(c,String(S.dist == null?'':S.dist),M+30,y+h*.58,fs(135),S.weight,S.textCol,'left',S.numFont,w*.40);
+  if(S.showHeroLine){c.save();c.fillStyle=S.accent;c.fillRect(M+30,y+h-48,100,6);c.restore();}
+  panelCard(c,split,y,w*.48,h,1);
+  txt(c,up('Movement'),split+30,y+55,fs(24),700,S.muted,'left',S.bodyFont,w*.40);
+  customChart(c,split+30,y+95,w*.48-60,h*.58);
+  txt(c,fmtDate(),split+30,y+h-40,fs(22),700,S.accent2,'left',S.bodyFont,w*.4);
+  const n=S.showStats?Math.min(6,S.stats.filter(a=>a.on).length):0,rem=contentBot-y-h-30;
+  if(n)drawStatsRow(c,M,y+h+30,w,Math.max(110,Math.min(175,(rem-48)/Math.ceil(n/2))),true);
+}
+
+/* Chart-free themes focus entirely on the session and its metrics. */
+function drawMonolithTheme(c,TOP,contentBot){
+ const M=72,w=W-144;drawHeader(c,M,TOP);const y=TOP+fs(205),h=Math.min(460,(contentBot-y)*.42);
+ panelCard(c,M,y,w,h,1);c.save();c.fillStyle=S.accent;c.fillRect(M,y,12,h);c.restore();
+ txt(c,up(S.mainLbl),M+42,y+65,fs(25),700,S.accent,'left',S.bodyFont,w-84);
+ txt(c,String(S.dist == null?'':S.dist),M+42,y+h*.68,fs(185),S.weight,S.textCol,'left',S.numFont,w-84);
+ if(S.showHeroLine){c.save();c.fillStyle=S.accent;c.fillRect(M+42,y+h-45,120,6);c.restore();}
+ const n=S.showStats?Math.min(6,S.stats.filter(a=>a.on).length):0,rem=contentBot-y-h-30;if(n)drawStatsRow(c,M,y+h+30,w,Math.max(110,Math.min(175,(rem-48)/Math.ceil(n/2))),true);
+}
+function drawLedgerTheme(c,TOP,contentBot){
+ const M=72,w=W-144;drawHeader(c,M,TOP);const y=TOP+fs(220),h=Math.min(390,(contentBot-y)*.36);
+ c.save();c.strokeStyle=hexA(S.textCol,.4);c.lineWidth=2; c.beginPath();c.moveTo(M,y);c.lineTo(M+w,y);c.moveTo(M,y+h);c.lineTo(M+w,y+h);c.stroke();c.restore();
+ txt(c,'01  /  '+up(S.mainLbl),M,y+52,fs(24),700,S.accent,'left',S.bodyFont,w*.6);
+ txt(c,String(S.dist == null?'':S.dist),M,y+h*.77,fs(160),S.weight,S.textCol,'left',S.numFont,w*.65);
+ txt(c,up('Training record'),M+w,y+52,fs(20),700,S.muted,'right',S.bodyFont,w*.3);
+ txt(c,fmtDate(),M+w,y+h*.7,fs(25),700,S.textCol,'right',S.bodyFont,w*.3);
+ const n=S.showStats?Math.min(6,S.stats.filter(a=>a.on).length):0,rem=contentBot-y-h-28;if(n)drawStatsRow(c,M,y+h+28,w,Math.max(110,Math.min(185,(rem-48)/Math.ceil(n/2))),true);
+}
+function drawVelocityTheme(c,TOP,contentBot){
+ const M=72,w=W-144;drawHeader(c,M,TOP);const y=TOP+fs(205),h=Math.min(440,(contentBot-y)*.40);
+ c.save();c.fillStyle=hexA(S.surface,.96);c.beginPath();c.moveTo(M,y);c.lineTo(M+w,y);c.lineTo(M+w-100,y+h);c.lineTo(M,y+h);c.closePath();c.fill();
+ c.strokeStyle=hexA(S.accent,.4);c.lineWidth=8;for(let i=0;i<3;i++){c.beginPath();c.moveTo(M+w-190+i*45,y+40);c.lineTo(M+w-270+i*45,y+h-40);c.stroke();}c.restore();
+ txt(c,up(S.mainLbl),M+36,y+62,fs(25),700,S.accent,'left',S.bodyFont,w*.65);
+ txt(c,String(S.dist == null?'':S.dist),M+36,y+h*.66,fs(165),S.weight,S.textCol,'left',S.numFont,w*.62);
+ if(S.showHeroLine){c.save();c.fillStyle=S.accent;c.fillRect(M+36,y+h-40,105,6);c.restore();}
+ const n=S.showStats?Math.min(6,S.stats.filter(a=>a.on).length):0,rem=contentBot-y-h-30;if(n)drawStatsRow(c,M,y+h+30,w,Math.max(110,Math.min(175,(rem-48)/Math.ceil(n/2))),true);
+}
+
+/* A separate, quiet streak badge with its own space above the week widget. */
+function drawStreakBadge(c, y) {
+  const width = 278, height = 68, x = (W - width) / 2;
+  c.save();
+  c.fillStyle = hexA(S.surface, .90);
+  rr(c, x, y, width, height, height / 2); c.fill();
+  c.strokeStyle = hexA(S.streakColor, .32); c.lineWidth = 1.5;
+  rr(c, x, y, width, height, height / 2); c.stroke();
+  c.translate(x + 38, y + 32); c.fillStyle = S.streakColor;
+  c.beginPath(); c.moveTo(0,14); c.bezierCurveTo(-15,8,-11,-3,-4,-10);
+  c.bezierCurveTo(-3,-4,1,-3,0,-18); c.bezierCurveTo(16,-7,16,7,8,13);
+  c.quadraticCurveTo(4,17,0,14); c.fill();
+  c.fillStyle = '#fff2cc'; c.beginPath(); c.moveTo(1,12);
+  c.quadraticCurveTo(-4,7,2,0); c.quadraticCurveTo(9,8,4,12); c.closePath(); c.fill();
+  c.restore();
+  txt(c, String(S.streakValue == null ? '' : S.streakValue), x + 65, y + 43, fs(30), 800, S.textCol, 'left', S.numFont, 62);
+  txt(c, up(S.streakLabel || ''), x + 135, y + 42, fs(17), 700, S.muted, 'left', S.bodyFont, width - 151);
+}
+
 function drawSafeOverlay(c) {
   if (!S.showSafeGuide) return;
   c.save();
@@ -3223,15 +3335,26 @@ function drawCard(c, w, st, isExport = false) {
   const BOT = 1710;
   const weekH = S.weekStyle === 'none' ? 0 : (S.weekStyle === 'ring' ? 190 : 176);
   const weekY = BOT - 16 - weekH;
-  const contentBot = weekH ? weekY - 26 : BOT;
+  const sectionBottom = weekH ? weekY - 26 : BOT;
+  // Keep the badge and the weekly activity in distinct rows; reserve room above it.
+  const streakY = sectionBottom - 68;
+  const contentBot = S.showStreak ? streakY - 28 : sectionBottom;
   const kind = (THEMES[st] || THEMES[0]).kind;
-  if (kind === 'orbit') drawOrbitTheme(c, TOP, contentBot);
+  if (kind === 'monolith') drawMonolithTheme(c, TOP, contentBot);
+  else if (kind === 'ledger') drawLedgerTheme(c, TOP, contentBot);
+  else if (kind === 'velocity') drawVelocityTheme(c, TOP, contentBot);
+  else if (kind === 'ticket') drawTicketTheme(c, TOP, contentBot);
+  else if (kind === 'terminal') drawTerminalTheme(c, TOP, contentBot);
+  else if (kind === 'podium') drawPodiumTheme(c, TOP, contentBot);
+  else if (kind === 'flow') drawFlowTheme(c, TOP, contentBot);
+  else if (kind === 'orbit') drawOrbitTheme(c, TOP, contentBot);
   else if (kind === 'editorial') drawEditorialTheme(c, TOP, contentBot);
   else if (kind === 'signal') drawSignalTheme(c, TOP, contentBot);
   else if (kind === 'detail') drawDetailTheme(c, TOP, contentBot, weekY, weekH);
   else if (kind === 'dash') drawDashTheme(c, TOP, contentBot, weekY, weekH);
   else if (kind === 'pulse') drawPulseTheme(c, TOP, contentBot, weekY, weekH);
   else drawStudioTheme(c, TOP, contentBot, weekY, weekH);
+  if (S.showStreak) drawStreakBadge(c, streakY);
   if (weekH) drawWeek(c, 72, weekY, W - 144, weekH);
   if (!isExport) drawSafeOverlay(c);
   c.restore();
@@ -3242,9 +3365,10 @@ function buildThemeTiles() {
   const box = $('themeGrid');
   box.innerHTML = '';
   THEMES.forEach((t, i) => {
+    if (t.kind === 'studio' && i !== 0 && i !== 1) return; // Keep legacy saved designs compatible.
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'tile';
+    b.className = 'tile'; b.dataset.themeIndex = i;
     const sw = document.createElement('span');
     sw.className = 'sw';
     [t.pal.bg, t.pal.accent, t.pal.accent2, t.pal.text].forEach(col => {
@@ -3280,6 +3404,7 @@ document.querySelectorAll('[data-k]').forEach(el => {
     if (k === 'sport') { applySportMode(v); return; }
     if (k === 'icon') { applyIconMode(v); return; }
     S[k] = v;
+    if (k === 'weekHighlight') buildWeekGrid();
     if (k === 'startTime' || k === 'endTime') S.endDayOffset = null;
     if (k === 'whoopMaxHr') S.whoopMaxHr = Math.max(120, Math.min(230, +v || 190));
     sched();
@@ -3656,10 +3781,10 @@ function applyZeppWorkout(item, data) {
 
   const avg = +item.avg_heart_rate || (hrVals.length ? Math.round(hrVals.reduce((a, b) => a + b, 0) / hrVals.length) : 0);
   if (avg > 0) setStatValue('hr', avg);
-  if (hrVals.length >= 6) {
-    S.hrSeries = bucketSeries(hrVals, 40);
-    S.maxHrVal = Math.max(...hrVals); S.minHrVal = Math.min(...hrVals);
-  }
+  if (hrVals.length) {
+    S.hrSeries = hrVals.slice();
+    S.maxHrVal = hrVals.reduce((a,v)=>Math.max(a,v),0); S.minHrVal = hrVals.reduce((a,v)=>Math.min(a,v),Infinity);
+  } else { S.hrSeries = []; S.maxHrVal = 0; S.minHrVal = 0; }
   const cal = +item.calorie || 0; if (cal > 0) setStatValue('cal', cal);
   if (distM > 0 && dur > 0) {
     if (sport === 'bike') setStatValue('pace', (distM / 1000 / (dur / 3600)).toFixed(1));
@@ -4116,6 +4241,7 @@ render();
   '700 40px "Inter"', '700 40px "Space Grotesk"', '400 40px "Archivo Black"',
   '400 40px "Bebas Neue"', '600 40px "Oswald"', '700 40px "JetBrains Mono"', '700 40px "Fraunces"'
 ].forEach(f => document.fonts.load(f).then(sched).catch(() => {}));
+FONT_OPTIONS.forEach(([key]) => { document.fonts.load('700 40px ' + FONT_STACKS[key].split(',')[0]).then(sched).catch(() => {}); });
 window.__tcReady = true;
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
