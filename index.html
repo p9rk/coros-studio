@@ -382,10 +382,10 @@ input[type=color].swatch::-moz-color-swatch{border:none; border-radius:6px}
           <label class="tgl"><input type="checkbox" data-k="showSessionTimes"><span class="tr"></span><span class="tl">Start &amp; end times</span></label>
         </div>
         <div class="divider"></div>
-        <span class="sub">Week days · tap to cycle 0 → 1 → 2</span>
+        <span class="sub">Week days · Monday first · tap to cycle 0 → 1 → 2</span>
         <p class="zhint">Tapping a day also moves the highlight to it. Choose a different highlighted day below without changing its activity.</p>
         <div class="weekrow" id="weekGrid"></div>
-        <label class="field"><span class="lbl">Highlighted day</span><select class="sel" data-k="weekHighlight"><option value="auto">Automatic · today</option><option value="none">No highlight</option><option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option></select></label>
+        <label class="field"><span class="lbl">Highlighted day</span><select class="sel" data-k="weekHighlight"><option value="auto">Automatic · today</option><option value="none">No highlight</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select></label>
         <div class="divider"></div>
         <span class="sub">Streak badge</span>
         <p class="zhint">A separate streak badge above the weekly activity. Set its value manually.</p>
@@ -1694,7 +1694,13 @@ const THEMES = [
 ,
   { name:'Monolith', kind:'monolith', pal:{bg:'#111014',surface:'#242128',text:'#f7f2ed',muted:'#a9a0a4',accent:'#f0b879',accent2:'#e98080'}, fonts:{d:'anton',n:'barlow',b:'manrope'},texture:'none',radius:16,week:'pills',glow:0 },
   { name:'Studio Ledger', kind:'ledger', pal:{bg:'#e9e6dd',surface:'#faf8f1',text:'#222c29',muted:'#78837b',accent:'#396a58',accent2:'#ba775d'}, fonts:{d:'playfair',n:'dmsans',b:'dmsans'},texture:'grain',radius:12,week:'steps',glow:0 },
-  { name:'Velocity', kind:'velocity', pal:{bg:'#121d29',surface:'#1f3040',text:'#f4fafc',muted:'#a1b2bd',accent:'#62decb',accent2:'#f1ca78'}, fonts:{d:'barlow',n:'montserrat',b:'manrope'},texture:'grid',radius:18,week:'strip',glow:15 }
+  { name:'Velocity', kind:'velocity', pal:{bg:'#121d29',surface:'#1f3040',text:'#f4fafc',muted:'#a1b2bd',accent:'#62decb',accent2:'#f1ca78'}, fonts:{d:'barlow',n:'montserrat',b:'manrope'},texture:'grid',radius:18,week:'strip',glow:15 },
+  { name:'Night Circuit', kind:'circuit', pal:{bg:'#080d1c',surface:'#131e34',text:'#eaf7ff',muted:'#92a8bd',accent:'#57eedf',accent2:'#758cff'}, mesh:['#080d1c','#132042','#083d40'], fonts:{d:'grotesk',n:'montserrat',b:'manrope'}, texture:'grid',radius:20,week:'pills',glow:40 },
+  { name:'Afterburn', kind:'afterburn', pal:{bg:'#1c0d0d',surface:'#351b17',text:'#fff1e4',muted:'#c6a69a',accent:'#ff7852',accent2:'#ffc177'}, fonts:{d:'anton',n:'anton',b:'barlow'},texture:'grain',radius:14,week:'heat',glow:35 },
+  { name:'Museum', kind:'museum', pal:{bg:'#eee9dd',surface:'#fffaf0',text:'#262925',muted:'#777b70',accent:'#9c4b39',accent2:'#526950'}, fonts:{d:'playfair',n:'fraunces',b:'dmsans'},texture:'grain',radius:8,week:'dots',glow:0 },
+  { name:'Mission Control', kind:'mission', pal:{bg:'#0d1717',surface:'#1b2926',text:'#f0faed',muted:'#9baea1',accent:'#c8ef74',accent2:'#75d7bb'}, fonts:{d:'spacemono',n:'spacemono',b:'manrope'},texture:'none',radius:12,week:'steps',glow:12 },
+  { name:'Hologram', kind:'hologram', pal:{bg:'#141128',surface:'#272040',text:'#fcf7ff',muted:'#b8a9c9',accent:'#d893ff',accent2:'#78e9e4'}, mesh:['#141128','#352453','#1b4353'], fonts:{d:'manrope',n:'grotesk',b:'dmsans'},texture:'none',radius:34,week:'ring',glow:55 }
+
 
 
 ];
@@ -1851,7 +1857,7 @@ function buildWeekGrid() {
   box.innerHTML = '';
   const days = I18N.en.days;
   const today = highlightedWeekDay();
-  S.weekCount.forEach((_, i) => {
+  [1, 2, 3, 4, 5, 6, 0].forEach(i => {
     const b = document.createElement('button');
     b.type = 'button';
     const paint = () => {
@@ -2227,8 +2233,9 @@ function weekSummary() {
 function drawWeek(c, M, y, w, h) {
   const style = S.weekStyle;
   if (style === 'none') return;
-  const days = I18N.en.days;
-  const today = highlightedWeekDay();
+  const days = [1, 2, 3, 4, 5, 6, 0].map(i => I18N.en.days[i]);
+  const selected = highlightedWeekDay();
+  const today = selected < 0 ? -1 : (selected + 6) % 7;
   const done = weekSummary();
   txt(c, up(S.weekHdr), M, y + 26, fs(24), 700, S.muted, 'left', S.bodyFont);
   txt(c, done + '/7', M + w, y + 26, fs(26), 800, S.accent, 'right', S.numFont);
@@ -2238,7 +2245,7 @@ function drawWeek(c, M, y, w, h) {
 
   if (style === 'strip') {
     for (let i = 0; i < 7; i++) {
-      const v = S.weekCount[i] | 0;
+      const v = S.weekCount[(i + 1) % 7] | 0;
       const cx = M + cw * i + cw / 2, cy = gy + gh / 2 - 6;
       txt(c, days[i][0], cx, gy + 16, fs(22), 700, i === today ? S.accent : S.muted, 'center', S.bodyFont);
       c.save();
@@ -2267,7 +2274,7 @@ function drawWeek(c, M, y, w, h) {
     }
   } else if (style === 'dots') {
     for (let i = 0; i < 7; i++) {
-      const v = S.weekCount[i] | 0;
+      const v = S.weekCount[(i + 1) % 7] | 0;
       const cx = M + cw * i + cw / 2, cy = gy + gh / 2 - 4;
       c.save();
       c.beginPath(); c.arc(cx, cy, v ? 15 : 10, 0, Math.PI * 2);
@@ -2282,7 +2289,7 @@ function drawWeek(c, M, y, w, h) {
     const maxV = Math.max(1, ...S.weekCount.map(v => v | 0));
     const bw = Math.min(64, cw * 0.5);
     for (let i = 0; i < 7; i++) {
-      const v = S.weekCount[i] | 0;
+      const v = S.weekCount[(i + 1) % 7] | 0;
       const cx = M + cw * i + cw / 2;
       const bh = v ? 26 + (v / maxV) * (gh - 66) : 6;
       const by = gy + gh - 34 - bh;
@@ -2298,7 +2305,7 @@ function drawWeek(c, M, y, w, h) {
   } else if (style === 'heat') {
     const sq = Math.min(88, cw - 18);
     for (let i = 0; i < 7; i++) {
-      const v = S.weekCount[i] | 0;
+      const v = S.weekCount[(i + 1) % 7] | 0;
       const cx = M + cw * i + cw / 2;
       const sy = gy + (gh - sq) / 2 - 8;
       c.save();
@@ -2359,7 +2366,7 @@ function drawWeek(c, M, y, w, h) {
     txt(c, 'this week', lx, cy + 30, fs(24), 500, S.muted, 'left', S.bodyFont);
     const dx = M + w - 7 * 44;
     for (let i = 0; i < 7; i++) {
-      const v = S.weekCount[i] | 0;
+      const v = S.weekCount[(i + 1) % 7] | 0;
       const x = dx + i * 44 + 12;
       c.save();
       c.beginPath(); c.arc(x, cy - 12, 8, 0, Math.PI * 2);
@@ -3286,6 +3293,86 @@ function drawVelocityTheme(c,TOP,contentBot){
  const n=S.showStats?Math.min(6,S.stats.filter(a=>a.on).length):0,rem=contentBot-y-h-30;if(n)drawStatsRow(c,M,y+h+30,w,Math.max(110,Math.min(175,(rem-48)/Math.ceil(n/2))),true);
 }
 
+/* Original compositions: each design changes structure, shapes and hierarchy. */
+function premiumStats(c, x, y, w, h, columns, variant) {
+  const items = S.showStats && Array.isArray(S.stats) ? S.stats.filter(t => t.on).slice(0, 6) : [];
+  if (!items.length || h <= 0) return;
+  const cols = Math.min(columns, items.length), rows = Math.ceil(items.length / cols), gap = 16;
+  const cellW = (w - gap * (cols - 1)) / cols, cellH = (h - gap * (rows - 1)) / rows;
+  items.forEach((st, i) => {
+    const px = x + (i % cols) * (cellW + gap), py = y + Math.floor(i / cols) * (cellH + gap);
+    c.save();
+    if (variant === 'outline') { c.strokeStyle = hexA(S.accent, .35); c.lineWidth = 2; rr(c, px, py, cellW, cellH, 8); c.stroke(); }
+    else if (variant === 'editorial') { c.strokeStyle = hexA(S.textCol, .22); c.lineWidth = 2; c.beginPath(); c.moveTo(px,py); c.lineTo(px+cellW,py); c.stroke(); }
+    else { c.fillStyle = hexA(S.surface, variant === 'glass' ? .70 : .94); rr(c, px, py, cellW, cellH, variant === 'glass' ? 28 : Math.min(16,S.radius)); c.fill(); }
+    c.restore();
+    const pad = variant === 'editorial' ? 4 : 22;
+    txt(c, up(st.label || ''), px + pad, py + Math.min(39,cellH*.30), fs(18), 700, S.muted, 'left', S.bodyFont, cellW-pad*2);
+    const value = String(st.val == null ? '' : st.val) + (st.unit ? ' ' + st.unit : '');
+    txt(c, value, px + pad, py + Math.min(cellH-18,cellH*.78), fs(Math.min(48,cellH*.34)), 800, S.textCol, 'left', S.numFont, cellW-pad*2);
+  });
+}
+function premiumLayout(c, TOP, contentBot, mode) {
+  const M=72, w=W-144; drawHeader(c,M,TOP);
+  const y=TOP+fs(210), available=Math.max(360,contentBot-y);
+  const h=Math.min(455,available*.47), statsY=y+h+28, statsH=Math.max(0,contentBot-statsY);
+  const value=String(S.dist == null?'':S.dist), label=up(S.mainLbl || '');
+  if (mode === 'circuit') {
+    // A constellation of orbital rings with a strong central number.
+    c.save(); c.fillStyle=hexA(S.surface,.70); rr(c,M,y,w,h,28); c.fill();
+    const cx=M+w*.30,cy=y+h*.50,r=Math.min(h*.34,145);
+    c.translate(cx,cy); c.rotate(-.30); c.strokeStyle=hexA(S.accent2,.42); c.lineWidth=2;
+    for(let k=0;k<3;k++){c.beginPath();c.ellipse(0,0,r+k*20,r*.65+k*15,k*.7,0,Math.PI*2);c.stroke();}
+    c.fillStyle=S.accent;c.beginPath();c.arc(r*.82,-r*.37,8,0,Math.PI*2);c.fill();c.restore();
+    txt(c,value,cx,cy+fs(25),fs(84),S.weight,S.textCol,'center',S.numFont,r*1.5);
+    txt(c,label,M+w*.56,y+h*.34,fs(27),800,S.accent,'left',S.bodyFont,w*.38);
+    txt(c,up('Training in motion'),M+w*.56,y+h*.47,fs(20),700,S.muted,'left',S.bodyFont,w*.38);
+    c.save(); c.fillStyle=hexA(S.accent,.2); rr(c,M+w*.56,y+h*.58,w*.32,11,6); c.fill();
+    c.fillStyle=S.accent; rr(c,M+w*.56,y+h*.58,w*.20,11,6);c.fill(); c.restore();
+    premiumStats(c,M,statsY,w,statsH,3,'glass');
+  } else if (mode === 'afterburn') {
+    // Layered diagonal chevrons, with a cutout performance panel.
+    c.save(); c.fillStyle=hexA(S.surface,.92);c.beginPath();c.moveTo(M,y);c.lineTo(M+w,y);c.lineTo(M+w-105,y+h);c.lineTo(M,y+h);c.closePath();c.fill();
+    for(let k=0;k<4;k++){c.fillStyle=hexA(k%2?S.accent2:S.accent,.10+k*.035);c.beginPath();c.moveTo(M+w*.58+k*55,y);c.lineTo(M+w*.63+k*55,y);c.lineTo(M+w*.48+k*55,y+h);c.lineTo(M+w*.43+k*55,y+h);c.closePath();c.fill();}c.restore();
+    txt(c,up('SESSION / 01'),M+34,y+55,fs(22),800,S.accent,'left',S.bodyFont);
+    txt(c,value,M+34,y+h*.62,fs(158),S.weight,S.textCol,'left',S.numFont,w*.55);
+    txt(c,label,M+34,y+h*.79,fs(28),700,S.muted,'left',S.bodyFont,w*.50);
+    if(S.showHeroLine){c.save();c.fillStyle=S.accent;c.fillRect(M+34,y+h-38,110,6);c.restore();}
+    premiumStats(c,M,statsY,w,statsH,2,'solid');
+  } else if (mode === 'museum') {
+    // Print-inspired gallery frame and deliberately asymmetric typography.
+    c.save();c.fillStyle=hexA(S.surface,.90);c.fillRect(M,y,w,h);c.strokeStyle=hexA(S.textCol,.24);c.lineWidth=2;c.strokeRect(M+16,y+16,w-32,h-32);
+    c.fillStyle=hexA(S.accent,.15);c.beginPath();c.arc(M+w*.75,y+h*.52,h*.29,0,Math.PI*2);c.fill();
+    c.strokeStyle=hexA(S.accent2,.55);c.beginPath();c.arc(M+w*.75,y+h*.52,h*.20,0,Math.PI*2);c.stroke();c.restore();
+    txt(c,'THE TRAINING STUDY',M+40,y+60,fs(20),700,S.accent,'left',S.bodyFont,w*.55);
+    txt(c,value,M+40,y+h*.62,fs(145),S.weight,S.textCol,'left',S.numFont,w*.50);
+    txt(c,label,M+40,y+h*.80,fs(26),700,S.muted,'left',S.bodyFont,w*.50);
+    txt(c,fmtDate(),M+w-35,y+h-40,fs(18),700,S.muted,'right',S.bodyFont,w*.28);
+    premiumStats(c,M,statsY,w,statsH,3,'editorial');
+  } else if (mode === 'mission') {
+    // Instrument panel and numbered rows; decorative indicators are not biometric data.
+    c.save();c.fillStyle=hexA(S.surface,.90);rr(c,M,y,w,h,10);c.fill();c.strokeStyle=hexA(S.accent,.4);c.lineWidth=2;rr(c,M,y,w,h,10);c.stroke();
+    c.fillStyle=hexA(S.accent,.12);c.fillRect(M,y,w,55);c.restore();
+    txt(c,'SESSION / STATUS',M+24,y+36,fs(20),700,S.accent,'left',S.bodyFont,w*.60);
+    txt(c,fmtDate(),M+w-25,y+36,fs(18),700,S.muted,'right',S.bodyFont,w*.35);
+    txt(c,label,M+32,y+115,fs(23),700,S.muted,'left',S.bodyFont,w*.48);
+    txt(c,value,M+32,y+h*.72,fs(140),S.weight,S.textCol,'left',S.numFont,w*.48);
+    for(let i=0;i<4;i++){const yy=y+100+i*60;txt(c,'0'+(i+1),M+w*.60,yy+18,fs(16),700,S.accent2,'left',S.numFont);c.save();c.fillStyle=hexA(S.accent,.16);rr(c,M+w*.68,yy,w*.24,8,4);c.fill();c.fillStyle=hexA(S.accent,.5);rr(c,M+w*.68,yy,w*(.08+i*.03),8,4);c.fill();c.restore();}
+    premiumStats(c,M,statsY,w,statsH,3,'outline');
+  } else {
+    // Glass capsule layout with layered translucent discs.
+    c.save();c.fillStyle=hexA(S.surface,.63);rr(c,M,y,w,h,48);c.fill();c.strokeStyle=hexA(S.textCol,.16);c.lineWidth=2;rr(c,M,y,w,h,48);c.stroke();
+    const cx=M+w*.77,cy=y+h*.50,r=Math.min(h*.32,140);
+    c.fillStyle=hexA(S.accent,.20);c.beginPath();c.arc(cx-r*.30,cy,r,0,Math.PI*2);c.fill();
+    c.fillStyle=hexA(S.accent2,.20);c.beginPath();c.arc(cx+r*.30,cy,r*.82,0,Math.PI*2);c.fill();
+    c.strokeStyle=hexA(S.textCol,.28);c.beginPath();c.arc(cx,cy,r*1.1,0,Math.PI*2);c.stroke();c.restore();
+    txt(c,label,M+40,y+65,fs(26),700,S.accent2,'left',S.bodyFont,w*.50);
+    txt(c,value,M+40,y+h*.65,fs(145),S.weight,S.textCol,'left',S.numFont,w*.50);
+    txt(c,up('Session'),M+40,y+h*.82,fs(21),700,S.muted,'left',S.bodyFont,w*.40);
+    premiumStats(c,M,statsY,w,statsH,2,'glass');
+  }
+}
+
 /* A separate, quiet streak badge with its own space above the week widget. */
 function drawStreakBadge(c, y) {
   const width = 278, height = 68, x = (W - width) / 2;
@@ -3340,7 +3427,8 @@ function drawCard(c, w, st, isExport = false) {
   const streakY = sectionBottom - 68;
   const contentBot = S.showStreak ? streakY - 28 : sectionBottom;
   const kind = (THEMES[st] || THEMES[0]).kind;
-  if (kind === 'monolith') drawMonolithTheme(c, TOP, contentBot);
+  if (['circuit', 'afterburn', 'museum', 'mission', 'hologram'].includes(kind)) premiumLayout(c, TOP, contentBot, kind);
+  else if (kind === 'monolith') drawMonolithTheme(c, TOP, contentBot);
   else if (kind === 'ledger') drawLedgerTheme(c, TOP, contentBot);
   else if (kind === 'velocity') drawVelocityTheme(c, TOP, contentBot);
   else if (kind === 'ticket') drawTicketTheme(c, TOP, contentBot);
